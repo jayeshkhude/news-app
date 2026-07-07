@@ -2,7 +2,7 @@
 ### *the internet is screaming. we translated it.*
 
 ```
-30,913 articles ingested.  1,379 summaries distilled.  infinite cope filtered out.
+35,913+ articles ingested.  1,500+ summaries distilled.  infinite cope filtered out.
 ```
 
 > five publishers cover the same story five different ways.  
