@@ -6,15 +6,8 @@ import sys
 
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
-from groq import Groq
-
 from backend.database import get_connection
-
-MODEL = "llama-3.1-8b-instant"
-
-
-def _client():
-    return Groq(api_key=os.environ.get("GROQ_API_KEY"))
+from backend.llm_client import LLMRequestError, create_chat_completion
 
 
 def _llm_content_to_str(content):
@@ -117,15 +110,16 @@ Stories:
 
     ordered = None
     try:
-        resp = _client().chat.completions.create(
-            model=MODEL,
+        resp = create_chat_completion(
             messages=[{"role": "user", "content": prompt}],
             max_tokens=120,
             temperature=0.2,
         )
         ordered = _parse_id_list(resp.choices[0].message.content)
-    except Exception as e:
-        print(f"Ranker LLM skipped: {e}")
+    except LLMRequestError as error:
+        print(f"Ranker LLM skipped: {error}")
+    except Exception as error:
+        print(f"Ranker LLM skipped: unexpected {type(error).__name__}")
 
     ids_present = {r["id"] for r in rows}
     if not ordered:

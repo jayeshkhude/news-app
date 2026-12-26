@@ -2,7 +2,7 @@
 ### *the internet is screaming. we translated it.*
 
 ```
-35,913+ articles ingested.  1,500+ summaries distilled.  infinite cope filtered out.
+60k articles ingested.  2,000+ summaries distilled.  infinite cope filtered out.
 ```
 
 > five publishers cover the same story five different ways.  
@@ -55,12 +55,12 @@ every card shows: what happened · who covered it · highlights · when it was f
 
 ---
 
-## the numbers (live, as of jun 2026)
+## the numbers
 
 | stat | count |
 |---|---|
-| articles in pipeline | 30,913 |
-| ai-generated summaries | 1,379 |
+| articles in pipeline | 60k |
+| ai-generated summaries | 2,000+ |
 | kaggle dataset entries | 1,269 |
 | news sources | 5 |
 | categories tracked | 7 |
@@ -120,6 +120,36 @@ SUPABASE_KEY=your_key
 python pipeline/run.py     # scrape + summarize
 npm run dev                # frontend → localhost:3000
 ```
+
+## Cloud LLM configuration
+
+NewsLens uses one shared client in `backend/llm_client.py` for pipeline
+summaries, ranking, and custom summaries. It uses the OpenAI Python SDK's
+chat-completions interface and makes no local-model or local-inference calls.
+The current provider is Groq through its OpenAI-compatible API.
+
+Configure these variables in `.env` or the deployment environment. The first
+four are required; timeout and retry settings default to 30 seconds and 2
+retries.
+
+| Variable | Purpose | Example |
+|---|---|---|
+| `LLM_PROVIDER` | Provider label; the configured API must use the compatible protocol | `groq` |
+| `LLM_BASE_URL` | Provider's HTTPS OpenAI-compatible API base URL | `https://api.groq.com/openai/v1` |
+| `LLM_API_KEY` | Provider API key; keep it secret | — |
+| `LLM_MODEL` | Model ID supported by that provider | `provider-model-id` |
+| `LLM_TIMEOUT` | Per-request timeout in seconds (greater than 0, at most 300) | `30` |
+| `LLM_MAX_RETRIES` | SDK retries for transient errors (integer from 0 to 5) | `2` |
+
+To change models or compatible providers, update these values in Render's
+environment configuration and redeploy; no source change is needed. The
+provider must support OpenAI-compatible chat completions and the parameters
+NewsLens uses (`messages`, `max_tokens`, and `temperature`). Providers requiring
+a different API need a dedicated adapter in `backend/llm_client.py`.
+
+Configuration and API errors are sanitized. Check the required values, HTTPS
+base URL, credentials, and model if requests fail; timeouts and retries are
+bounded by the configured settings.
 
 ---
 

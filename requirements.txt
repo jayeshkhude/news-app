@@ -5,7 +5,7 @@ requests
 anthropic
 apscheduler
 scikit-learn
-groq
+openai
 google-auth
 psycopg[binary]
 gunicorn
