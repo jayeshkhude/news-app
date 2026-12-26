@@ -2,7 +2,7 @@
 ### *the internet is screaming. we translated it.*
 
 ```
-35,913+ articles ingested.  1,500+ summaries distilled.  infinite cope filtered out.
+60k articles ingested.  2,000+ summaries distilled.  infinite cope filtered out.
 ```
 
 > five publishers cover the same story five different ways.  
@@ -55,12 +55,12 @@ every card shows: what happened · who covered it · highlights · when it was f
 
 ---
 
-## the numbers (live, as of jun 2026)
+## the numbers
 
 | stat | count |
 |---|---|
-| articles in pipeline | 30,913 |
-| ai-generated summaries | 1,379 |
+| articles in pipeline | 60k |
+| ai-generated summaries | 2,000+ |
 | kaggle dataset entries | 1,269 |
 | news sources | 5 |
 | categories tracked | 7 |
@@ -120,6 +120,28 @@ SUPABASE_KEY=your_key
 python pipeline/run.py     # scrape + summarize
 npm run dev                # frontend → localhost:3000
 ```
+
+## Cloud LLM configuration
+
+NewsLens uses a shared OpenAI SDK client for summaries, ranking, and custom
+summaries. Configure the provider's OpenAI-compatible chat-completions API
+with these environment variables:
+
+```env
+LLM_PROVIDER=groq
+LLM_BASE_URL=https://api.groq.com/openai/v1
+LLM_API_KEY=<provider API key>
+LLM_MODEL=<provider model ID>
+LLM_TIMEOUT=30
+LLM_MAX_RETRIES=2
+```
+
+The first four values are required. Timeout defaults to 30 seconds; retries
+default to 2 and are limited to 0–5. To change the model or compatible cloud
+provider, update the corresponding environment values. Providers that do not
+support OpenAI-compatible chat completions need a separate adapter in
+`backend/llm_client.py`. Errors are sanitized; check the base URL, credentials,
+and model when requests fail.
 
 ---
 

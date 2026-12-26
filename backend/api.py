@@ -3,7 +3,6 @@ import secrets
 import threading
 from flask import Flask, jsonify, request, make_response, session
 from flask_cors import CORS
-from groq import Groq
 import json
 import os
 import sys
@@ -13,6 +12,11 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 from backend.database import get_connection, init_db
+from backend.llm_client import (
+    LLMConfigurationError,
+    LLMRequestError,
+    create_chat_completion,
+)
 from backend.prompts import get_prompt
 
 def _load_local_env():
@@ -88,9 +92,6 @@ def _coerce_chat_content(content):
         return " ".join(parts).strip()
     return str(content)
 
-
-def get_groq_client():
-    return Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
 def _now_iso():
     return datetime.now(IST).isoformat(timespec="seconds")
@@ -404,12 +405,16 @@ def custom_summarize():
     articles_text = f"Topic: {row['topic']}\nExisting Summary: {row['summary']}"
     prompt = get_prompt(articles_text, custom_instruction)
 
-    client = get_groq_client()
-    response = client.chat.completions.create(
-        model="llama-3.1-8b-instant",
-        messages=[{"role": "user", "content": prompt}],
-        max_tokens=400
-    )
+    try:
+        response = create_chat_completion(
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=400,
+        )
+    except LLMConfigurationError as error:
+        return jsonify({'error': str(error)}), 503
+    except LLMRequestError as error:
+        status = error.status_code if error.status_code in (429, 504) else 502
+        return jsonify({'error': str(error)}), status
     new_summary = _coerce_chat_content(response.choices[0].message.content)
 
     conn = get_connection()

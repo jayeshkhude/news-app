@@ -2,7 +2,6 @@ import os
 import sys
 import json
 import re
-from groq import Groq
 from datetime import datetime
 from zoneinfo import ZoneInfo
 IST = ZoneInfo("Asia/Kolkata")
@@ -11,12 +10,12 @@ from backend.database import get_connection
 from backend.clusterer import cluster_articles
 from backend.prompts import get_cluster_json_prompt
 from backend.ranker import rank_summaries_for_date
-
-MODEL = "llama-3.1-8b-instant"
-
-
-def get_client():
-    return Groq(api_key=os.environ.get("GROQ_API_KEY"))
+from backend.llm_client import (
+    LLMConfigurationError,
+    LLMRequestError,
+    create_chat_completion,
+    load_config,
+)
 
 
 def _text_field(v):
@@ -53,7 +52,7 @@ def _normalize_json_root(data):
 
 
 def _coerce_llm_content(content):
-    """Groq/OpenAI-style message.content: str or list of str / {text: ...} parts."""
+    """OpenAI-compatible message.content: text or a list of text parts."""
     if content is None:
         return ""
     if isinstance(content, str):
@@ -133,8 +132,7 @@ def summarize_cluster(cluster, custom_instruction=None):
     if custom_instruction is not None:
         extra = _text_field(custom_instruction) or None
     prompt = get_cluster_json_prompt(articles_text, category, extra)
-    response = get_client().chat.completions.create(
-        model=MODEL,
+    response = create_chat_completion(
         messages=[{"role": "user", "content": prompt}],
         max_tokens=520,
         temperature=0.35,
@@ -144,6 +142,12 @@ def summarize_cluster(cluster, custom_instruction=None):
     headline, summary = _parse_headline_summary(raw, topic_key)
     return _text_field(headline), _text_field(summary)
 def run_summarizer(custom_instruction=None):
+    try:
+        load_config()
+    except LLMConfigurationError as error:
+        print(f"Skipping summarization: {error}")
+        return
+
     clusters = cluster_articles()
     if not clusters:
         print("No clusters to summarize")
@@ -198,8 +202,13 @@ def run_summarizer(custom_instruction=None):
             )
             inserted += 1
             print(f"Saved: {_text_field(headline)[:60]}")
-        except Exception as e:
-            print(f"Error: {e}")
+        except LLMConfigurationError as error:
+            print(f"Summarization configuration error: {error}")
+            break
+        except LLMRequestError as error:
+            print(f"Summarization failed: {error}")
+        except Exception as error:
+            print(f"Summarization failed: {type(error).__name__}")
     conn.commit()
     conn.close()
     print(f"\nSummaries done ({inserted} new row(s))")

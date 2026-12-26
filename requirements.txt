@@ -5,4 +5,4 @@ requests
 anthropic
 apscheduler
 scikit-learn
-groq
+openai
