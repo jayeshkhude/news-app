@@ -19,6 +19,9 @@ def _load_local_env():
                 key = key.strip()
                 value = value.strip().strip('"').strip("'")
                 if key:
+                    if key.startswith("LLM_") and key in os.environ:
+                        # Render-provided LLM settings take precedence over local `.env`.
+                        continue
                     # Local dev expects `.env` to be the source of truth.
                     os.environ[key] = value
     except OSError:

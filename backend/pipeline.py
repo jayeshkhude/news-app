@@ -7,6 +7,7 @@ sys.path.append(os.path.dirname(os.path.dirname(__file__)))
 
 from backend.database import init_db
 from backend.collector import collect_articles
+from backend.llm_client import LLMConfigurationError, load_config
 from backend.summarizer import run_summarizer
 
 
@@ -24,8 +25,11 @@ def run_pipeline(force_summarize: bool = False) -> None:
     if new_count == 0 and force_summarize:
         print("Force run: summarizing from articles already in the database…")
 
-    if not (os.environ.get("GROQ_API_KEY") or "").strip():
-        print("GROQ_API_KEY missing: pipeline will collect RSS only and skip AI summaries.")
+    try:
+        load_config()
+    except LLMConfigurationError as error:
+        print(f"LLM configuration error: {error}")
+        print("Pipeline will collect RSS only and skip AI summaries.")
         print("--- Pipeline done ---\n")
         return
 

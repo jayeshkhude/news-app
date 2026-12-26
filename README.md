@@ -121,6 +121,50 @@ python pipeline/run.py     # scrape + summarize
 npm run dev                # frontend → localhost:3000
 ```
 
+## Cloud LLM configuration
+
+NewsLens uses one shared client in `backend/llm_client.py` for pipeline
+summaries, ranking, and custom summaries. It uses the OpenAI Python SDK's
+chat-completions interface and makes no local-model or local-inference calls.
+The current provider is Groq through its OpenAI-compatible API.
+
+Set these variables in the local `.env` file or in Render's environment
+configuration. The first four are required; timeout and retry settings default
+to 30 seconds and 2 retries.
+
+| Variable | Purpose | Example |
+|---|---|---|
+| `LLM_PROVIDER` | Provider label; the configured API must use the compatible protocol | `groq` |
+| `LLM_BASE_URL` | Provider's HTTPS OpenAI-compatible API base URL | `https://api.groq.com/openai/v1` |
+| `LLM_API_KEY` | Secret key issued by that provider | Set a private value in Render; never commit it |
+| `LLM_MODEL` | Model ID supported by that provider | `provider-model-id` |
+| `LLM_TIMEOUT` | Per-request timeout in seconds (greater than 0, at most 300) | `30` |
+| `LLM_MAX_RETRIES` | SDK retries for transient errors (integer from 0 to 5) | `2` |
+
+For example, set the current provider in Render with `LLM_PROVIDER=groq`,
+`LLM_BASE_URL=https://api.groq.com/openai/v1`, your Groq key as
+`LLM_API_KEY`, and a currently available chat-completions model as
+`LLM_MODEL`. To change models, update `LLM_MODEL` in Render and redeploy; no
+Python source change is needed. Render environment changes are not made by this
+repository change.
+
+To switch to another cloud provider, set `LLM_PROVIDER`, `LLM_BASE_URL`,
+`LLM_API_KEY`, and `LLM_MODEL` to values for that provider. The API must
+implement OpenAI-compatible chat completions and accept the parameters used by
+NewsLens (`messages`, `max_tokens`, and `temperature`). Provider-specific
+features, alternate authentication schemes, and non-compatible APIs are not
+implemented by this client. Such a provider needs a separate adapter in
+`backend/llm_client.py`; keep its credentials server-side and preserve the
+shared completion/error contract.
+
+Configuration errors identify missing or invalid variable names without
+printing credentials. API errors are sanitized before logging or returning to
+the frontend; timeouts and transient network/rate-limit failures are bounded
+by the configured timeout and retry count. If startup pipeline summaries are
+skipped, check that the four required values are present and that the HTTPS
+base URL, key, and model match the provider. A provider's model availability
+and exact compatibility must be confirmed in that provider's documentation.
+
 ---
 
 ## project structure
